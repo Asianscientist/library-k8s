@@ -1,0 +1,38 @@
+replicaCount: 2
+
+image:
+  repository: 18c336445927/trylibrary
+  tag: "v1.1.2"
+
+config:
+  NODE_ENV: production
+  DATABASE_URL: postgresql://ebook_nc3v_user:03WJvjhHsugdzKtAszYZEhGCSPSo7ELr@dpg-d556jsvgi27c73eeq7u0-a.oregon-postgres.render.com/ebook_nc3v
+  REDIS_HOST: redis-16462.c256.us-east-1-2.ec2.cloud.redislabs.com
+  DB_NAME: ebook_nc3v
+
+
+secret:
+  DB_USER: "ebook_nc3v_user"
+  DB_PASS: "03WJvjhHsugdzKtAszYZEhGCSPSo7ELr"
+  REDIS_PASSWORD: "qAGVIc1srdDABubevSiTDIj6iwMFfrtO"
+  REDIS_PORT: "16462"
+  JWT_EXPIRE: "7d"
+  JWT_SECRET: "yourSuperSecretKey123"
+
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 3000
+
+serviceAccount:
+  create: false
+ingress:
+  create: false
+httpRoute:
+  create: false

@@ -1,0 +1,114 @@
+---
+# Source: library-chart/templates/secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: library-secrets
+type: Opaque
+stringData:
+  DB_PASS: "03WJvjhHsugdzKtAszYZEhGCSPSo7ELr"
+  DB_USER: "ebook_nc3v_user"
+  JWT_EXPIRE: "7d"
+  JWT_SECRET: "yourSuperSecretKey123"
+  REDIS_PASSWORD: "qAGVIc1srdDABubevSiTDIj6iwMFfrtO"
+  REDIS_PORT: "16462"
+---
+# Source: library-chart/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: library-config
+data:
+  DATABASE_URL: "postgresql://ebook_nc3v_user:03WJvjhHsugdzKtAszYZEhGCSPSo7ELr@dpg-d556jsvgi27c73eeq7u0-a.oregon-postgres.render.com/ebook_nc3v"
+  DB_NAME: "ebook_nc3v"
+  NODE_ENV: "production"
+  REDIS_HOST: "redis-16462.c256.us-east-1-2.ec2.cloud.redislabs.com"
+---
+# Source: library-chart/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: library-api
+spec:
+  type: ClusterIP
+  selector:
+    app: library-api
+  ports:
+    - port: 80
+      targetPort: 3000
+---
+# Source: library-chart/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: library-api
+  labels:
+    app: library-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: library-api
+  template:
+    metadata:
+      labels:
+        app: library-api
+    spec:
+      containers:
+        - name: library-container
+          image: "18c336445927/trylibrary:v1.1.2"
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: library-config
+            - secretRef:
+                name: library-secrets
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+---
+# Source: library-chart/templates/hpa.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: library-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: library-api
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+# Source: library-chart/templates/tests/test-connection.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "library-library-chart-test-connection"
+  labels:
+    helm.sh/chart: library-chart-0.1.0
+    app.kubernetes.io/name: library-chart
+    app.kubernetes.io/instance: library
+    app.kubernetes.io/version: "1.16.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    "helm.sh/hook": test
+spec:
+  containers:
+    - name: wget
+      image: busybox
+      command: ['wget']
+      args: ['library-library-chart:80']
+  restartPolicy: Never
